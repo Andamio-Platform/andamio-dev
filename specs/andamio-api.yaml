@@ -3,8 +3,8 @@
 # This is the PUBLIC API surface: the operations available to integrators. It is not every
 # route the server exposes. Administrative and internal operations are deliberately absent.
 #
-# Source: andamio-api product/developer/swagger.public.json @ df90e269 (v2.7.0)
-# Synced: 2026-11-19
+# Source: andamio-api product/developer/swagger.public.json @ 3e821440
+# Synced: 2026-11-30
 # Paths:  75
 #
 # Do not hand-edit. Re-sync from the generated public artifact in andamio-api.
@@ -20,7 +20,7 @@ definitions:
         type: string
       deposit_value:
         description: 'List of (asset class, quantity) pairs. An asset class is either "lovelace" or a
-          token with its minting policy and token name delimited by dot (.).
+          token with its minting policy and token name delimited by dot (.). An empty list is allowed.
 
           Example: [["lovelace", 5000000]]'
         items:
@@ -31,6 +31,9 @@ definitions:
         description: Hash of a minting policy script.
         example: ff80aaaf03a273b8f5c558168dc0e2377eea810badbae6eceefc14ef
         type: string
+    required:
+    - deposit_value
+    - project_id
     type: object
   AggregateAssignmentInput:
     properties:
@@ -185,6 +188,7 @@ definitions:
         minLength: 1
         type: string
       assignment_decisions:
+        description: An empty list is allowed.
         items:
           $ref: '#/definitions/AssignmentOutcome'
         type: array
@@ -196,6 +200,10 @@ definitions:
         allOf:
         - $ref: '#/definitions/SponsorData'
         description: Sponsored path (Path A) — API caller needs to handle sponsorship tank.
+    required:
+    - alias
+    - assignment_decisions
+    - course_id
     type: object
   Asset:
     properties:
@@ -228,6 +236,10 @@ definitions:
         allOf:
         - $ref: '#/definitions/SponsorData'
         description: Sponsored path (Path A) — API caller needs to handle sponsorship tank.
+    required:
+    - alias
+    - assignment_info
+    - course_id
     type: object
   AssignmentCommitmentContent:
     properties:
@@ -370,6 +382,68 @@ definitions:
     - message
     - status_code
     type: object
+  BatchTaskStatusResult:
+    properties:
+      error:
+        description: Why this item failed, when it did.
+        type: string
+      index:
+        description: The identifier the request used for this task.
+        example: 0
+        type: integer
+      success:
+        type: boolean
+      task_hash:
+        example: a1b2c3d4e5f6
+        type: string
+    type: object
+  BatchTaskStatusUpdate:
+    properties:
+      index:
+        description: The task's index in the project. Use this or task_hash.
+        example: 0
+        type: integer
+      set_task_hash:
+        description: 'The task''s on-chain hash to set. Required to reach APPROVED unless the
+
+          task already holds one.'
+        example: a1b2c3d4e5f6
+        type: string
+      status:
+        description: The status to move the task to.
+        enum:
+        - DRAFT
+        - APPROVED
+        example: APPROVED
+        type: string
+      task_hash:
+        description: The hash the task holds now. Use this or index.
+        example: a1b2c3d4e5f6
+        type: string
+    type: object
+  BatchUpdateTaskStatusRequest:
+    properties:
+      contributor_state_id:
+        example: policy_xyz789
+        type: string
+      tasks:
+        items:
+          $ref: '#/definitions/BatchTaskStatusUpdate'
+        type: array
+    required:
+    - contributor_state_id
+    - tasks
+    type: object
+  BatchUpdateTaskStatusResponse:
+    properties:
+      results:
+        items:
+          $ref: '#/definitions/BatchTaskStatusResult'
+        type: array
+      success:
+        description: True only when every item succeeded.
+        type: boolean
+    type: object
   ClaimCourseCredentialsTxRequest:
     properties:
       alias:
@@ -386,6 +460,9 @@ definitions:
         allOf:
         - $ref: '#/definitions/SponsorData'
         description: Sponsored path (Path A) — API caller needs to handle sponsorship tank.
+    required:
+    - alias
+    - course_id
     type: object
   ClaimProjectCredentialsTxRequest:
     properties:
@@ -403,6 +480,10 @@ definitions:
         description: Hash of a minting policy script.
         example: ff80aaaf03a273b8f5c558168dc0e2377eea810badbae6eceefc14ef
         type: string
+    required:
+    - alias
+    - contributor_state_id
+    - project_id
     type: object
   ClaimV2AccessTokenTxRequest:
     properties:
@@ -410,6 +491,20 @@ definitions:
         description: Plain text alias. Any characters allowed.
         example: JohnDoe
         type: string
+    required:
+    - alias
+    type: object
+  CodeErrorResponse:
+    properties:
+      code:
+        example: NOT_FOUND
+        type: string
+      message:
+        example: Task not found
+        type: string
+    required:
+    - code
+    - message
     type: object
   CommitAssignmentTxRequest:
     properties:
@@ -435,6 +530,11 @@ definitions:
         allOf:
         - $ref: '#/definitions/SponsorData'
         description: Sponsored path (Path A) — API caller needs to handle sponsorship tank.
+    required:
+    - alias
+    - assignment_info
+    - course_id
+    - slt_hash
     type: object
   CommitTaskTxRequest:
     properties:
@@ -460,6 +560,12 @@ definitions:
       task_info:
         description: A text string with a maximum length of 140 characters.
         type: string
+    required:
+    - alias
+    - contributor_state_id
+    - project_id
+    - task_hash
+    - task_info
     type: object
   CompleteVerificationRequest:
     description: Request to complete verification with a CIP-30 wallet signature.
@@ -520,6 +626,13 @@ definitions:
         type: string
       on_chain_status:
         description: On-chain status
+        enum:
+        - pending
+        - committed
+        - accepted
+        - refused
+        - denied
+        - abandoned
         type: string
       project_id:
         type: string
@@ -775,21 +888,13 @@ definitions:
         items:
           type: string
         type: array
+    required:
+    - alias
     type: object
   CreateModuleRequest:
     properties:
       content:
         $ref: '#/definitions/ModuleContentInput'
-    type: object
-  CreateProjectRequest:
-    properties:
-      content:
-        $ref: '#/definitions/ProjectContentInput'
-      project_id:
-        example: policy_xyz789
-        type: string
-    required:
-    - project_id
     type: object
   CreateProjectTxRequest:
     properties:
@@ -802,7 +907,7 @@ definitions:
       course_prereqs:
         description: 'List of [course_id, [slt_hash, ...]] tuples — each prerequisite course''s ID paired
           with the array of its required SLT hashes. The tuple type has no Swagger 2.0 equivalent; the
-          inner shape is not otherwise expressible here. An empty list means no prerequisites.
+          inner shape is not otherwise expressible here. An empty list is allowed and means no prerequisites.
 
           Example: [["ff80aaaf03a273b8f5c558168dc0e2377eea810badbae6eceefc14ef", ["c8bc55db03d6ead9c8bc55db03d6ead9c8bc55db03d6ead9c8bc55db03d6ead9"]]]'
         items:
@@ -810,9 +915,14 @@ definitions:
           type: array
         type: array
       managers:
+        description: 'Ignored: at creation the owner is the project''s only manager. Add more with POST
+          /v2/tx/project/owner/managers/manage.'
         items:
           type: string
         type: array
+    required:
+    - alias
+    - course_prereqs
     type: object
   CreateTaskRequest:
     properties:
@@ -830,6 +940,14 @@ definitions:
         type: string
       lovelace_amount:
         example: '5000000'
+        type: string
+      task_hash:
+        description: 'The on-chain hash the task will have once published. Optional; the task
+
+          is created as DRAFT either way. A hash another task holds, or a task
+
+          already on chain holds, is refused with 409.'
+        example: a1b2c3d4e5f6
         type: string
       title:
         example: Build login page
@@ -1206,10 +1324,12 @@ definitions:
         minLength: 1
         type: string
       aliases_to_add:
+        description: An empty list is allowed.
         items:
           type: string
         type: array
       aliases_to_remove:
+        description: An empty list is allowed.
         items:
           type: string
         type: array
@@ -1217,6 +1337,11 @@ definitions:
         description: Hash of a minting policy script.
         example: ff80aaaf03a273b8f5c558168dc0e2377eea810badbae6eceefc14ef
         type: string
+    required:
+    - alias
+    - aliases_to_add
+    - aliases_to_remove
+    - project_id
     type: object
   ManageManagersTxRequest:
     properties:
@@ -1227,10 +1352,12 @@ definitions:
         minLength: 1
         type: string
       managers_to_add:
+        description: An empty list is allowed.
         items:
           type: string
         type: array
       managers_to_remove:
+        description: An empty list is allowed.
         items:
           type: string
         type: array
@@ -1238,6 +1365,11 @@ definitions:
         description: Hash of a minting policy script.
         example: ff80aaaf03a273b8f5c558168dc0e2377eea810badbae6eceefc14ef
         type: string
+    required:
+    - alias
+    - managers_to_add
+    - managers_to_remove
+    - project_id
     type: object
   ManageModulesTxRequest:
     properties:
@@ -1252,14 +1384,17 @@ definitions:
         example: ff80aaaf03a273b8f5c558168dc0e2377eea810badbae6eceefc14ef
         type: string
       modules_to_add:
+        description: An empty list is allowed.
         items:
           $ref: '#/definitions/MintModuleV2'
         type: array
       modules_to_remove:
+        description: An empty list is allowed.
         items:
           type: string
         type: array
       modules_to_update:
+        description: An empty list is allowed.
         items:
           $ref: '#/definitions/UpdateModuleV2'
         type: array
@@ -1267,6 +1402,12 @@ definitions:
         allOf:
         - $ref: '#/definitions/SponsorData'
         description: Sponsored path (Path A) — API caller needs to handle sponsorship tank.
+    required:
+    - alias
+    - course_id
+    - modules_to_add
+    - modules_to_remove
+    - modules_to_update
     type: object
   ManageTasksTxRequest:
     properties:
@@ -1282,7 +1423,7 @@ definitions:
         type: string
       deposit_value:
         description: 'List of (asset class, quantity) pairs. An asset class is either "lovelace" or a
-          token with its minting policy and token name delimited by dot (.).
+          token with its minting policy and token name delimited by dot (.). An empty list is allowed.
 
           Example: [["lovelace", 5000000]]'
         items:
@@ -1294,13 +1435,22 @@ definitions:
         example: ff80aaaf03a273b8f5c558168dc0e2377eea810badbae6eceefc14ef
         type: string
       tasks_to_add:
+        description: An empty list is allowed.
         items:
           $ref: '#/definitions/TaskData'
         type: array
       tasks_to_remove:
+        description: An empty list is allowed.
         items:
           $ref: '#/definitions/TaskData'
         type: array
+    required:
+    - alias
+    - contributor_state_id
+    - deposit_value
+    - project_id
+    - tasks_to_add
+    - tasks_to_remove
     type: object
   ManageTeachersTxRequest:
     properties:
@@ -1319,13 +1469,20 @@ definitions:
         - $ref: '#/definitions/SponsorData'
         description: Sponsored path (Path A) — API caller needs to handle sponsorship tank.
       teachers_to_add:
+        description: An empty list is allowed.
         items:
           type: string
         type: array
       teachers_to_remove:
+        description: An empty list is allowed.
         items:
           type: string
         type: array
+    required:
+    - alias
+    - course_id
+    - teachers_to_add
+    - teachers_to_remove
     type: object
   ManagerCommitmentItem:
     properties:
@@ -1772,12 +1929,14 @@ definitions:
       treasury_address:
         type: string
       treasury_assets:
-        description: Aggregated native asset balances across all fundings
+        description: Native assets at the treasury address on chain. Omitted with treasury_balance.
         items:
           $ref: '#/definitions/Asset'
         type: array
       treasury_balance:
-        description: Spendable lovelace (total fundings minus 5 ADA reserve)
+        description: Lovelace in the project treasury, including the 5 ADA reserve. Spendable lovelace
+          is this value minus 5 ADA. Omitted when the balance is not available; a meta.warning then says
+          so, unless the project has no on-chain treasury yet.
         type: integer
       treasury_fundings:
         items:
@@ -1934,7 +2093,13 @@ definitions:
         description: Off-chain task index (for draft identification)
         type: integer
       task_status:
-        description: 'Off-chain task status (for db_only tasks: DRAFT, PENDING_TX, ON_CHAIN, etc.)'
+        description: DRAFT or APPROVED for a row not on chain; ON_CHAIN or EXPIRED, read from chain, for
+          a task on chain.
+        enum:
+        - DRAFT
+        - APPROVED
+        - ON_CHAIN
+        - EXPIRED
         type: string
     required:
     - project_id
@@ -1968,13 +2133,15 @@ definitions:
         minLength: 1
         type: string
       initiator_data:
-        description: 'Self-funded path: Bech32 address of the access token recipient. Enterprise Path
-          B also uses this as the receiver address.'
+        description: 'Self-funded path: Bech32 address of the access token recipient. Send exactly one
+          of initiator_data or sponsor_data.'
         type: string
       sponsor_data:
         allOf:
         - $ref: '#/definitions/MintSponsorData'
-        description: 'Sponsored path (Path A): provide this OR initiator_data, not both.'
+        description: Sponsored path (Path A). Send exactly one of sponsor_data or initiator_data.
+    required:
+    - alias
     type: object
   MintModuleV2:
     properties:
@@ -2195,13 +2362,10 @@ definitions:
         allOf:
         - $ref: '#/definitions/JSONMap'
         description: Evidence is required. Andamio computes the evidence hash from it.
-      pending_tx_hash:
-        type: string
       task_hash:
         type: string
     required:
     - evidence
-    - pending_tx_hash
     - task_hash
     type: object
   PostUserAccessTokenAliasJSONRequestBody:
@@ -2336,6 +2500,15 @@ definitions:
     type: object
   ProjectSubmissionOnChain:
     properties:
+      commitment_status:
+        description: Commitment status of this submission. ABANDONED is a contributor who left the task.
+        enum:
+        - COMMITTED
+        - REFUSED
+        - ACCEPTED
+        - DENIED
+        - ABANDONED
+        type: string
       on_chain_content:
         type: string
       slot:
@@ -2913,32 +3086,9 @@ definitions:
       project_info:
         description: A text string with a maximum length of 140 characters.
         type: string
-    type: object
-  TaskCommitment:
-    properties:
-      content:
-        $ref: '#/definitions/TaskSubmissionInput'
-      contributor_address:
-        type: string
-      created_at:
-        type: string
-      project_id:
-        type: string
-      task_commitment_status:
-        example: pending
-        type: string
-      task_evidence_hash:
-        description: Andamio's canonical-v1 hash of the stored evidence, computed by Andamio when the
-          evidence is saved. Callers do not set it.
-        type: string
-      task_hash:
-        type: string
-      updated_at:
-        type: string
     required:
-    - contributor_address
+    - alias
     - project_id
-    - task_hash
     type: object
   TaskCommitmentContent:
     properties:
@@ -2946,7 +3096,19 @@ definitions:
         description: Manager who assessed
         type: string
       commitment_status:
-        description: DRAFT, COMMITTED, ACCEPTED, REFUSED, DENIED, REWARDED, ABANDONED, PENDING_TX_*.
+        description: 'Commitment status. DRAFT is evidence saved but not submitted. REWARDED is
+
+          accepted and followed by a later submission or a credential claim by the
+
+          same contributor. ABANDONED is a contributor who left the task.'
+        enum:
+        - DRAFT
+        - COMMITTED
+        - ACCEPTED
+        - REFUSED
+        - DENIED
+        - REWARDED
+        - ABANDONED
         type: string
       evidence:
         description: Tiptap JSON document
@@ -2955,7 +3117,48 @@ definitions:
           evidence is saved. Callers do not set it.
         type: string
       task_outcome:
-        description: accept, refuse, deny (lowercase)
+        enum:
+        - accept
+        - refuse
+        - deny
+        type: string
+    type: object
+  TaskCommitmentRecord:
+    properties:
+      commitment_status:
+        description: 'Commitment status. DRAFT is evidence saved but not submitted on chain.
+
+          Absent when the chain status could not be read.'
+        enum:
+        - DRAFT
+        - COMMITTED
+        - ACCEPTED
+        - REFUSED
+        - DENIED
+        - REWARDED
+        - ABANDONED
+        example: DRAFT
+        type: string
+      contributor_alias:
+        example: contributor1
+        type: string
+      evidence:
+        additionalProperties: true
+        type: object
+      task_evidence_hash:
+        description: Andamio's canonical-v1 hash of the stored evidence, computed by Andamio when the
+          evidence is saved. Callers do not set it.
+        type: string
+      task_hash:
+        example: a1b2c3
+        type: string
+      task_outcome:
+        description: The manager's decision, once assessed. Absent when the chain status could not be
+          read.
+        enum:
+        - accept
+        - refuse
+        - deny
         type: string
     type: object
   TaskContent:
@@ -3000,13 +3203,6 @@ definitions:
         example: Complete the assigned module and submit proof.
         type: string
     type: object
-  TaskSubmissionInput:
-    properties:
-      evidence_url:
-        type: string
-      notes:
-        type: string
-    type: object
   TasksAssessV2TxRequest:
     properties:
       alias:
@@ -3024,9 +3220,15 @@ definitions:
         example: ff80aaaf03a273b8f5c558168dc0e2377eea810badbae6eceefc14ef
         type: string
       task_decisions:
+        description: An empty list is allowed.
         items:
           $ref: '#/definitions/ProjectOutcome'
         type: array
+    required:
+    - alias
+    - contributor_state_id
+    - project_id
+    - task_decisions
     type: object
   TeacherAssignmentCommitmentItem:
     properties:
@@ -3480,6 +3682,10 @@ paths:
           description: Course not found on chain
           schema:
             $ref: '#/definitions/NotFoundErrorResponse'
+        '409':
+          description: The course is already registered
+          schema:
+            $ref: '#/definitions/ConflictErrorResponse'
         '502':
           description: The chain read or the off-chain content request failed
           schema:
@@ -4607,12 +4813,12 @@ paths:
     post:
       consumes:
       - application/json
-      description: Submits work with evidence for project manager review. The caller sends `evidence`
+      description: 'Submits work with evidence for project manager review. The caller sends `evidence`
         (required); Andamio computes the evidence hash from it (andamio-core commitment-hash canonical-v1)
-        and returns it in the response as task_evidence_hash. The caller does not send a hash. Creates
-        the commitment when the contributor has none for the task yet. An existing commitment is submitted
-        only from COMMITTED or REFUSED (a resubmission); one already being submitted answers 409, and
-        any other status answers 400.
+        and returns it in the response as task_evidence_hash. The caller does not send a hash. Each distinct
+        evidence is saved as its own version; saving evidence already saved answers with the saved version.
+        The save does not submit anything on chain: commitment_status in the response is read from chain
+        (DRAFT while no submission is on chain) and is left out when it cannot be read.'
       operationId: v2-db-contributor-submit-commitment
       parameters:
       - description: Commitment submission request
@@ -4625,19 +4831,38 @@ paths:
       - application/json
       responses:
         '200':
-          description: Submitted commitment
+          description: Evidence already saved
           schema:
-            $ref: '#/definitions/TaskCommitment'
+            $ref: '#/definitions/TaskCommitmentRecord'
+        '201':
+          description: Evidence saved
+          schema:
+            $ref: '#/definitions/TaskCommitmentRecord'
         '400':
-          description: Invalid request body, a missing task_hash, pending_tx_hash or evidence, evidence
-            containing invalid UTF-8 or a lone UTF-16 surrogate, or the commitment's status does not allow
-            a submission
+          description: Invalid request body, a missing task_hash or evidence, or evidence containing invalid
+            UTF-8 or a lone UTF-16 surrogate
           schema:
             $ref: '#/definitions/BadRequestResponse'
+        '401':
+          description: Requires a contributor's login
+          schema:
+            $ref: '#/definitions/UnauthorizedErrorResponse'
+        '404':
+          description: Task not found
+          schema:
+            $ref: '#/definitions/CodeErrorResponse'
+        '500':
+          description: The commitment could not be saved
+          schema:
+            $ref: '#/definitions/CodeErrorResponse'
         '502':
-          description: Off-chain content request failed
+          description: The commitment could not be saved
           schema:
             $ref: '#/definitions/BadGatewayErrorResponse'
+        '503':
+          description: Saving is paused (read-only mode)
+          schema:
+            $ref: '#/definitions/CodeErrorResponse'
       security:
       - ApiKeyAuth: []
         BearerAuth: []
@@ -4649,7 +4874,10 @@ paths:
     post:
       consumes:
       - application/json
-      description: Returns task commitments for the authenticated contributor. Optionally filter by project_id.
+      description: 'Returns task commitments for the authenticated contributor. Optionally filter by project_id.
+        Saved evidence not yet submitted on chain (commitment_status DRAFT) is listed only when project_id
+        is sent: saved evidence names no project, so without project_id only commitments on chain are
+        listed.'
       operationId: v2-merged-project-contributor-commitments-list
       parameters:
       - description: Optional project_id to filter commitments
@@ -4749,6 +4977,10 @@ paths:
             $ref: '#/definitions/ErrorResponse'
         '401':
           description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '403':
+          description: Caller is not a manager of this project
           schema:
             $ref: '#/definitions/ErrorResponse'
         '502':
@@ -4868,8 +5100,12 @@ paths:
           description: Tier does not allow custom token auto-registration
           schema:
             $ref: '#/definitions/ForbiddenErrorResponse'
+        '409':
+          description: task_hash is already held by another task, or is already on chain
+          schema:
+            $ref: '#/definitions/CodeErrorResponse'
         '502':
-          description: Off-chain content request failed
+          description: Off-chain content request failed, or the on-chain task state could not be read
           schema:
             $ref: '#/definitions/BadGatewayErrorResponse'
         '503':
@@ -4887,7 +5123,8 @@ paths:
     post:
       consumes:
       - application/json
-      description: Deletes a DRAFT task identified by contributor_state_id and index.
+      description: Deletes a DRAFT task identified by contributor_state_id and index. A task on chain
+        cannot be deleted.
       operationId: v2-db-manager-delete-task
       parameters:
       - description: Task deletion request
@@ -4907,8 +5144,12 @@ paths:
           description: Invalid request body
           schema:
             $ref: '#/definitions/BadRequestResponse'
+        '409':
+          description: Task is on chain
+          schema:
+            $ref: '#/definitions/CodeErrorResponse'
         '502':
-          description: Off-chain content request failed
+          description: Off-chain content request failed, or the on-chain task state could not be read
           schema:
             $ref: '#/definitions/BadGatewayErrorResponse'
       security:
@@ -4922,7 +5163,7 @@ paths:
     post:
       consumes:
       - application/json
-      description: Updates an existing DRAFT task.
+      description: Updates an existing DRAFT task. A task on chain cannot be edited.
       operationId: v2-db-manager-update-task
       parameters:
       - description: Task update request
@@ -4946,8 +5187,12 @@ paths:
           description: Tier does not allow custom token auto-registration
           schema:
             $ref: '#/definitions/ForbiddenErrorResponse'
+        '409':
+          description: Task is on chain
+          schema:
+            $ref: '#/definitions/CodeErrorResponse'
         '502':
-          description: Off-chain content request failed
+          description: Off-chain content request failed, or the on-chain task state could not be read
           schema:
             $ref: '#/definitions/BadGatewayErrorResponse'
         '503':
@@ -4958,6 +5203,59 @@ paths:
       - ApiKeyAuth: []
         BearerAuth: []
       summary: Update task
+      tags:
+      - Project/Manager
+      x-access-level: public
+  /v2/project/manager/tasks/batch-status:
+    post:
+      consumes:
+      - application/json
+      description: 'Moves a project''s tasks between DRAFT and APPROVED and sets each task''s on-chain
+        hash (set_task_hash), which links an existing task to the task published on chain. Identify each
+        task by index or task_hash. Reaching APPROVED requires set_task_hash unless the task already holds
+        a hash; moving back to DRAFT keeps the hash. Each task succeeds or fails on its own: results holds
+        one entry per task in request order, and the other tasks are written when one fails. A task on
+        chain cannot return to DRAFT or change its hash; its entry fails. Whether a task is on chain is
+        read from chain; when that cannot be read, the whole request is refused with 502.'
+      operationId: v2-db-manager-batch-update-task-status
+      parameters:
+      - description: Tasks to update
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/BatchUpdateTaskStatusRequest'
+      produces:
+      - application/json
+      responses:
+        '200':
+          description: One result per task, in request order
+          schema:
+            $ref: '#/definitions/BatchUpdateTaskStatusResponse'
+        '400':
+          description: Invalid request body or missing contributor_state_id
+          schema:
+            $ref: '#/definitions/BadRequestResponse'
+        '403':
+          description: Requires a manager of the project
+          schema:
+            $ref: '#/definitions/ForbiddenErrorResponse'
+        '404':
+          description: Project not found
+          schema:
+            $ref: '#/definitions/NotFoundErrorResponse'
+        '502':
+          description: Off-chain content request failed, or the on-chain task state could not be read
+          schema:
+            $ref: '#/definitions/BadGatewayErrorResponse'
+        '503':
+          description: Saving is paused (read-only mode)
+          schema:
+            $ref: '#/definitions/ServiceUnavailableErrorResponse'
+      security:
+      - ApiKeyAuth: []
+        BearerAuth: []
+      summary: Update task statuses
       tags:
       - Project/Manager
       x-access-level: public
@@ -4993,6 +5291,10 @@ paths:
           description: Unauthorized
           schema:
             $ref: '#/definitions/ErrorResponse'
+        '403':
+          description: Caller is not a manager of this project
+          schema:
+            $ref: '#/definitions/ErrorResponse'
         '502':
           description: On-chain state not available
           schema:
@@ -5003,41 +5305,6 @@ paths:
       summary: List tasks
       tags:
       - Project/Manager
-      x-access-level: public
-  /v2/project/owner/project/create:
-    post:
-      consumes:
-      - application/json
-      description: Creates a new project's off-chain content.
-      operationId: v2-db-owner-create-project
-      parameters:
-      - description: Project creation request
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/CreateProjectRequest'
-      produces:
-      - application/json
-      responses:
-        '200':
-          description: Created project
-          schema:
-            $ref: '#/definitions/Project'
-        '400':
-          description: Invalid request body
-          schema:
-            $ref: '#/definitions/BadRequestResponse'
-        '502':
-          description: Off-chain content request failed
-          schema:
-            $ref: '#/definitions/BadGatewayErrorResponse'
-      security:
-      - ApiKeyAuth: []
-        BearerAuth: []
-      summary: Create project
-      tags:
-      - Project/Owner
       x-access-level: public
   /v2/project/owner/project/register:
     post:
@@ -5158,7 +5425,7 @@ paths:
           schema:
             $ref: '#/definitions/MergedProjectDetailResponse'
         '206':
-          description: Partial content (on-chain or off-chain data not available)
+          description: Partial content (on-chain data, off-chain data or the treasury balance not available)
           schema:
             $ref: '#/definitions/MergedProjectDetailResponse'
         '404':
@@ -6400,6 +6667,9 @@ paths:
 securityDefinitions:
   ApiKeyAuth:
     description: Your developer API key. Get one in the developer portal at https://app.andamio.io/api-setup.
+      An unknown or invalid key returns HTTP 401; a developer key past its expiry returns HTTP 401 with
+      error.code API_KEY_EXPIRED in the standard error envelope — create a new key. HTTP 503 means Andamio
+      could not check the key at that moment — retry later.
     in: header
     name: X-API-Key
     type: apiKey
