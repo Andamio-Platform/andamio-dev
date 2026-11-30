@@ -122,6 +122,7 @@ Project manager actions - assign tasks, review submissions, and manage contribut
 | Create task | `POST /v2/project/manager/task/create` | API key + JWT |
 | Delete task | `POST /v2/project/manager/task/delete` | API key + JWT |
 | Update task | `POST /v2/project/manager/task/update` | API key + JWT |
+| Update task statuses | `POST /v2/project/manager/tasks/batch-status` | API key + JWT |
 | List tasks | `POST /v2/project/manager/tasks/list` | API key + JWT |
 
 ### Project Management
@@ -130,7 +131,6 @@ Project owner operations - create projects, manage treasury, and configure setti
 
 | I want to... | Endpoint | Auth |
 |---|---|---|
-| Create project | `POST /v2/project/owner/project/create` | API key + JWT |
 | Register project | `POST /v2/project/owner/project/register` | API key + JWT |
 | Update project | `POST /v2/project/owner/project/update` | API key + JWT |
 | List my projects | `POST /v2/project/owner/projects/list` | API key + JWT |

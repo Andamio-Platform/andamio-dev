@@ -168,7 +168,8 @@ loops:
         note: >
           REQUIRED before tasks_manage TX. Create task records in DB (DRAFT status).
           CLI: andamio project task create <project-id> --title "..." --lovelace 5000000 --expiration 2026-12-31
-          Tasks are confirmed by index fallback.
+          A confirmed tasks_manage writes nothing to these records: link each one to its
+          on-chain task with the link_task_hashes step below.
       - tx: treasury_fund
         role: owner
         endpoint: /v2/tx/project/user/treasury/add-funds
@@ -216,6 +217,24 @@ loops:
           expiration_posix: Unix milliseconds (not seconds).
           After tx confirms, discover task_hash:
             andamio project tasks <project-id> --output json
+      - action: link_task_hashes
+        role: manager
+        note: >
+          REQUIRED. Publishing a task is set_task_hash + APPROVED through batch-status: the
+          only way to link a task record to its task on chain. Until a task is linked, a
+          contributor's project_join confirmation has no task record to store evidence on,
+          and the task lists as chain_only, without its off-chain title and content.
+          Can run before tasks_manage is submitted (with the hash computed locally:
+          andamio project task compute-hash) or after it confirms (with the hash from
+          project tasks). Identify each record by index (andamio project task list).
+          Status takes DRAFT or APPROVED only; there is no PENDING_TX or ON_CHAIN to send.
+          The API reads ON_CHAIN (or EXPIRED) from the chain. An item for a task already
+          on chain cannot move back to DRAFT or change its hash: it fails on its own
+          (success: false), HTTP 200, and the other items are applied.
+          No CLI command in andamio-cli 1.1.2; call the API. Not yet re-validated end to end
+          on preprod.
+        api:
+          - POST /v2/project/manager/tasks/batch-status   # body: {contributor_state_id, tasks: [{index, set_task_hash, status: "APPROVED"}]}
     cost_estimate: "~148 ADA + treasury deposit (project_create: 100 service + 1.30 fee + ~44.6 deposits incl. 5 ADA treasury reserve + 2 stake reg; treasury_fund: 0.18 fee + deposit; tasks_manage: 0.32 fee + deposit_value). Measured with one initial manager; each manager added later pays a 10 ADA service fee."
     validated_fees:
       project_create: { fee_ada: 1.301, service_ada: 100.0, wallet_delta_ada: 147.93, tx: 4ab99e16856002c1b6937be5afac0b4c21b2d82592641f753abfef07f5623f5a }
@@ -313,7 +332,8 @@ loops:
     prereq_note: Contributor must hold course credential (prerequisite) and project must exist with funded tasks.
     steps:
       # The loop opens with the on-chain join. As on the course side there is no off-chain
-      # create step: the project_join confirmation upserts the commitment record
+      # create step: the commitment's status is read from the chain, and the project_join
+      # confirmation stores only the evidence the transaction carried
       # (POST /v2/project/contributor/commitment/create left the API on 2026-07-30).
       # Contributors work in the Andamio app; the CLI's contributor command group ended
       # with CLI 1.0 (see cli-retirements.yaml), but `andamio tx run` still runs these steps.
@@ -331,21 +351,24 @@ loops:
               "task_info": "evidence text (max 140 chars)"
             }
 
-          CLI auto-injects task_hash into registration metadata from the request body.
+          The API reads the task from the chain's submit event when the transaction
+          confirms; a task_hash in registration metadata is ignored.
           Requires contributor to hold prerequisite course credential — Atlas returns 422 without it.
       - action: submit_task_evidence
         role: contributor
         note: >
           Off-chain evidence submission (optional — enriches evidence beyond the 140-char on-chain field).
-          It travels with the project_join transaction above: call submit with that
-          transaction's hash as pending_tx_hash before it confirms, and the commitment waits
-          for it. Submit is not an edit after the fact: it accepts an
-          existing commitment only in COMMITTED or REFUSED, and the route that edited evidence
-          later (commitment/update) was retired in API 2.6.
+          Submit saves evidence off-chain; it puts nothing on chain and takes no
+          pending_tx_hash (a value sent is ignored). Answers 201 the first time, 200 when
+          that evidence is already saved, with a TaskCommitmentRecord. Its commitment_status
+          is read from the chain: DRAFT while no submission is on chain. The route that
+          edited evidence later (commitment/update) was retired in API 2.6.
+          Saved evidence is deleted 90 days after its last update once the submission is
+          assessed; its hash stays on chain.
           No CLI command: the contributor command group was removed in CLI 1.0. Contributors
           submit in the Andamio app; from a script, call the API.
         api:
-          - POST /v2/project/contributor/commitment/submit   # body: {task_hash, evidence, pending_tx_hash}; Andamio computes the evidence hash
+          - POST /v2/project/contributor/commitment/submit   # body: {task_hash, evidence}; Andamio computes the evidence hash
       - tx: task_assess
         role: manager
         endpoint: /v2/tx/project/manager/tasks/assess
@@ -359,7 +382,7 @@ loops:
         tx_type: project_credential_claim
         note: >
           Body: {"alias":"<contributor>","project_id":"<id>","contributor_state_id":"<csid>"}
-          CLI auto-looks up task_hash from contributor's ACCEPTED commitment for registration metadata.
+          The claim names no task.
           Pays the task reward minus the commission, max(1 ADA, commission_rate × reward),
           and returns the ADA locked at join. Transitions: ACCEPTED → REWARDED.
     commitment_status: "COMMITTED (on project_join) → ACCEPTED (on task_assess) → REWARDED (on project_credential_claim)"
@@ -373,11 +396,12 @@ loops:
     status: validated
     validated_date: 2026-09-23
     known_gotchas:
-      - "task_hash must be in registration metadata — CLI auto-injects it since andamio-cli commit after 4ccd87e"
+      - "Commitment status is read from the chain on every request; there are no PENDING_TX_* states"
+      - "Each task record must be linked with set_task_hash + APPROVED (loop 2, link_task_hashes) before a contributor joins"
       - "contributor_state_id discovered via project get response"
       - "Treasury must be funded (loop 2 treasury_fund step) before contributor can join"
-      - "There is no off-chain commitment to pre-create — the project_join confirmation
-         creates it, same as the course side."
+      - "There is no off-chain commitment to pre-create — the commitment is read from the
+         chain once project_join confirms."
 
   # ===========================================================================
   # HAPPY PATH — Variants

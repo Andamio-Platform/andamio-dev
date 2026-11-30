@@ -4,7 +4,7 @@
 
 **Source of truth**: `andamio-api` Go code (paths in [Provenance](#provenance)). This doc is hand-curated against that source. If you see drift, the API code wins — file an issue.
 
-**Last synced from API**: 2026-05-14
+**Last synced from API**: 2026-05-14 (project task and task commitment sections: 2026-11-30)
 
 ---
 
@@ -41,44 +41,52 @@ Any state can have a `PENDING_TX_*` intermediate while a TX is in flight.
 
 ## Task commitment status
 
-A contributor's commitment to a project task. Lives in `task_commitments`.
+A contributor's commitment to a project task. Read from the chain on every request: the API stores only the off-chain evidence, never the status, so there is no in-flight state while a transaction confirms. A read that cannot reach the chain answers 502 instead of a stale status.
 
 | Value | Meaning | Retriable | Terminal | Driven by |
 |-------|---------|-----------|----------|-----------|
-| `DRAFT` | Contributor is drafting commitment, not yet on-chain | — | no | Contributor |
-| `COMMITTED` | Commit TX confirmed; contributor is working on the task | — | no | Contributor (submit) |
-| `SUBMITTED` | Work submitted; awaiting manager assessment | — | no | Manager |
+| `DRAFT` | Evidence saved off-chain; no submission on chain yet | — | no | Contributor |
+| `COMMITTED` | Submission on chain; awaiting manager assessment | — | no | Manager |
 | `ACCEPTED` | Manager accepted; awaiting reward claim | — | no | Contributor (claim) |
 | `REFUSED` | Manager refused; resubmission is allowed | **yes** | no | Contributor (resubmit) |
-| `DENIED` | Refused **after deadline expired** — funds return to treasury | — | **yes** | — |
-| `REWARDED` | Contributor claimed the reward | — | **yes** | — |
-| `ABANDONED` | Contributor walked away (or deadline passed without submission) | — | **yes** | — |
-| `PENDING_TX_*` | Intermediate state while TX is in flight | — | no | TX state machine |
+| `DENIED` | Manager denied — funds return to treasury | — | **yes** | — |
+| `REWARDED` | Accepted, then followed by a later submission or a credential claim by the same contributor | — | **yes** | — |
+| `ABANDONED` | Contributor left the task | — | **yes** | — |
 
-`PENDING_TX_*` variants: `PENDING_TX_ASSESS`, `PENDING_TX_CLAIM`, `PENDING_TX_COMMIT`, `PENDING_TX_LEAVE`, `PENDING_TX_SUBMIT`.
+`PENDING_TX_*`, `SUBMITTED` and `COMPLETE` are never returned for task commitments. `commitment/submit` takes no `pending_tx_hash`; it saves evidence (`201` the first time, `200` when that evidence is already saved) and returns `TaskCommitmentRecord`.
 
-**Key distinctions** (from `task_commitment_state_healer.go`):
+`task_outcome` (`accept`, `refuse`, `deny`) is the manager's decision, once assessed. Both it and `commitment_status` are absent when the chain could not be read.
+
+**Contributor commitment list `on_chain_status`** (lowercase): `pending`, `committed` (awaiting review), `accepted`, `refused`, `denied`, `abandoned`. `submitted` is gone. The lists are built from the chain, so accepted, rewarded and left commitments appear. Saved drafts are listed only when the request names a `project_id`.
+
+**Evidence retention**: saved task evidence is deleted 90 days after its last update once the submission is assessed. Its hash stays on chain.
+
+**Key distinctions**:
 
 - `REFUSED` is **not terminal** — resubmission re-enters the lifecycle (back to `COMMITTED`).
-- `DENIED` is post-expiration terminal. Funds return to treasury.
-- Terminal states (`DENIED`, `ACCEPTED`, `REWARDED`, `ABANDONED`) are not healed even if on-chain state differs.
+- `DENIED` is terminal. Funds return to treasury.
+- `ABANDONED` means the contributor left. It no longer means a first commit that never landed.
 
 ---
 
 ## Project task status
 
-A task published on a project. Lives in `project_tasks`.
+A task on a project. A task's off-chain record is `DRAFT` or `APPROVED`; whether it is on chain is read from the chain.
 
 | Value | Meaning | Driven by |
 |-------|---------|-----------|
 | `DRAFT` | Manager is drafting the task | Manager |
-| `APPROVED` | Approved by manager; not yet on-chain | Manager |
-| `PENDING_TX` | Awaiting confirmation of `tasks_manage` TX | TX state machine |
-| `ON_CHAIN` | Task is live and accepting commitments | — |
-| `COMPLETE` | Task is finished (all commitments resolved) | — |
-| `EXPIRED` | Task deadline passed without completion | — |
+| `APPROVED` | Linked to its on-chain `task_hash`; not on chain yet | Manager |
+| `ON_CHAIN` | Task is on chain and accepting commitments | Read from the chain |
+| `EXPIRED` | Task is on chain and its deadline has passed | Read from the chain |
 
-> The earlier `CANCELLED` vs `PUBLISHED` ambiguity (CLI/app drift) is resolved: neither value exists in the canonical enum. The canonical set is `DRAFT`, `APPROVED`, `PENDING_TX`, `ON_CHAIN`, `COMPLETE`, `EXPIRED`. `BatchUpdateTaskStatusRequest` has a separate `CANCELLED` value but that is a **request input**, not a stored status.
+These four are the `task_status` values in the public contract. `PENDING_TX` and `COMPLETE` are gone.
+
+State transition rules (`POST /v2/project/manager/tasks/batch-status`, items `{index | task_hash, status, set_task_hash}`):
+- `status` takes only `DRAFT` or `APPROVED`; there is no `PENDING_TX` or `ON_CHAIN` to send.
+- Reaching `APPROVED` requires `set_task_hash` unless the task already holds a hash. Moving back to `DRAFT` keeps the hash.
+- `set_task_hash` is the only way to link a task record to its task on chain. A confirmed `tasks_manage` writes nothing to the record, so the manager sets the hash and `APPROVED` (before submitting `tasks_manage`, or after it confirms).
+- A task on chain cannot return to `DRAFT`, change its hash, be edited or be deleted. That item fails on its own (`success: false` in `results`) with HTTP 200; the other items are applied.
 
 ---
 
@@ -142,12 +150,10 @@ Enums originate in `andamio-api` Go code:
 | Enum | Source path |
 |------|-------------|
 | Assignment commitment | `internal/internal_api/andamio_db_client/client.go:162-174` |
-| Task commitment | `internal/internal_api/andamio_db_client/client.go:546-560` |
-| Project task | `internal/internal_api/andamio_db_client/client.go:498-506` |
+| Task commitment, project task | Public contract (`specs/andamio-api.yaml`): `TaskCommitmentContent`, `ContributorCommitmentItem`, `MergedTaskListItem`, `BatchTaskStatusUpdate` |
 | Course module | `internal/internal_api/andamio_db_client/client.go:232-239` |
 | TX lifecycle | `internal/common/constants/tx_state_machine.go:8-19` |
 | Assignment transitions | `internal/service/commitment_state_healer.go:55-92` |
-| Task transitions | `internal/service/task_commitment_state_healer.go:70-100` |
 
 **Drift mitigation**: This doc is hand-curated. v2 work to either auto-generate from API source at build time, or add a periodic sync check, is tracked separately.
 
