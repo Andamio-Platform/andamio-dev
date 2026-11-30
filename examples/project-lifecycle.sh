@@ -7,9 +7,13 @@
 # Every transaction follows the same five steps as course-lifecycle.sh:
 #   build → sign → submit → register → wait(updated)
 # This script runs them with 'andamio tx run', which does all five in one
-# command. It has to: project_join and project_credential_claim must be
-# registered with the task_hash in their metadata, which 'tx run' injects from
-# the request body and 'tx register' has no way to send.
+# command.
+#
+# Task and commitment state is read from the chain: there are no PENDING_TX
+# states to wait out. One off-chain step is still needed: after tasks_manage
+# confirms, the task's off-chain record is linked to the task on chain by
+# setting its task_hash and APPROVED through tasks/batch-status. The CLI has no
+# command for that call yet, so the script calls the API with curl.
 #
 # One alias plays every role here: owner, manager and contributor. In a real
 # project those are different people.
@@ -22,6 +26,8 @@
 #       andamio config set-submit-url https://cardano-preprod.blockfrost.io/api/v0/tx/submit
 #       andamio config set-submit-header project_id <your-blockfrost-project-id>
 #   - A Cardano .skey file for signing (preprod)
+#   - curl. The task-link call reads the API key and User JWT from
+#     ANDAMIO_API_KEY and ANDAMIO_JWT when set, otherwise from ~/.andamio/config.json
 #   - A course credential for this alias — run course-lifecycle.sh first; it
 #     prints the COURSE_ID and SLT_HASH this script needs
 #   - ~160 test ADA plus the treasury deposit, from the faucet
@@ -65,6 +71,10 @@ TREASURY_LOVELACE=$((TREASURY_ADA * 1000000))
 TASK_REWARD_LOVELACE=$((TASK_REWARD_ADA * 1000000))
 
 BASE_URL=$(andamio config show --output json | jq -r '.base_url')
+CLI_CONFIG="$HOME/.andamio/config.json"
+API_KEY="${ANDAMIO_API_KEY:-$(jq -r '.api_key // empty' "$CLI_CONFIG" 2>/dev/null)}"
+USER_JWT="${ANDAMIO_JWT:-$(jq -r '.user_jwt // empty' "$CLI_CONFIG" 2>/dev/null)}"
+[ -n "$API_KEY" ] && [ -n "$USER_JWT" ] || { echo "Set ANDAMIO_API_KEY and ANDAMIO_JWT, or log in with the CLI first" >&2; exit 1; }
 ALIAS=$(andamio user status --output json | jq -r '.user_alias')
 
 echo "=== Andamio Project Lifecycle ==="
@@ -194,7 +204,24 @@ TASK_TX=$TX_HASH
 # The task_hash is the task's on-chain identity. Contributors commit to it.
 TASK_HASH=$(andamio project tasks "$PROJECT_ID" --output json | jq -r '.data[-1].task_hash')
 
-echo "Task published. task_hash: $TASK_HASH"
+# A confirmed tasks_manage writes nothing to the off-chain task record. Link the
+# draft to the task on chain: set its task_hash and move it to APPROVED. Until
+# then the contributor's commit has no task record to store its evidence on.
+# status takes only DRAFT or APPROVED; the API reads ON_CHAIN from the chain.
+TASK_INDEX=$(andamio project task list "$PROJECT_ID" --output json \
+  | jq -r '[.data[] | select(.task_status == "DRAFT")][0].task_index // empty')
+[ -n "$TASK_INDEX" ] || { echo "No DRAFT task record found to link" >&2; exit 1; }
+
+LINK_RESULT=$(curl -sS -X POST "$BASE_URL/api/v2/project/manager/tasks/batch-status" \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: $API_KEY" \
+  -H "Authorization: Bearer $USER_JWT" \
+  -d "{\"contributor_state_id\": \"$CONTRIBUTOR_STATE_ID\", \"tasks\": [{\"index\": $TASK_INDEX, \"set_task_hash\": \"$TASK_HASH\", \"status\": \"APPROVED\"}]}")
+# Each item succeeds or fails on its own (HTTP 200 either way), so check them.
+jq -e '.success == true' <<<"$LINK_RESULT" >/dev/null \
+  || { echo "Linking the task record failed: $LINK_RESULT" >&2; exit 1; }
+
+echo "Task published and linked. task_hash: $TASK_HASH"
 echo ""
 
 # ---------------------------------------------------------------------------
@@ -205,8 +232,8 @@ echo ""
 # Cost: ~2.82 ADA first time (~2.3 ADA locked + ~0.54 tx fee)
 #
 # The locked ADA is RECOVERABLE — returned when the credential is claimed.
-# There is no off-chain create step: this TX's confirmation creates the
-# commitment, in COMMITTED. The builder rejects the commit (422) if the
+# There is no off-chain create step: once this TX is on chain, the commitment
+# reads COMMITTED (status is read from the chain). The builder rejects the commit (422) if the
 # contributor doesn't hold the course_prereqs credential.
 
 echo "============================================"

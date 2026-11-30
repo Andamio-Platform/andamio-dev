@@ -61,6 +61,8 @@ andamio tx build /v2/tx/instance/owner/project/create \
 
 **Planning tip:** Set all initial managers at creation — adding managers later costs ~10.3 ADA each.
 
+**Off-chain record**: once the transaction is registered and confirms, the API registers the project. Set its title and description with `andamio project owner update --project-id <id> --title "..."`. There is no off-chain create step: `POST /v2/project/owner/project/create` is removed. For a project on chain that has no record, use `andamio project owner register`.
+
 #### 2. Create Tasks
 
 Tasks lock reward amounts in escrow until assessed.
@@ -100,6 +102,17 @@ Body: {
 ```
 All three of `tasks_to_add`, `tasks_to_remove`, and `deposit_value` are required even when empty/zero. `contributor_state_id` identifies the manager's on-chain contributor state UTxO (managers hold a contributor state the same way contributors do).
 
+**Link each task record to its on-chain task** (required before contributors join). A confirmed `tasks_manage` writes nothing to the task records. Publishing a task means setting its hash and `APPROVED`:
+```
+POST /v2/project/manager/tasks/batch-status
+Auth: API Key + JWT
+Body: {
+  contributor_state_id,
+  tasks: [{ index, set_task_hash: "<64-hex task hash>", status: "APPROVED" }]
+}
+```
+Do it before submitting `tasks_manage` (hash from `andamio project task compute-hash`) or after it confirms (hash from `andamio project tasks <project-id> --output json`); find each `index` with `andamio project task list`. `status` takes only `DRAFT` or `APPROVED`: the API reads `ON_CHAIN` and `EXPIRED` from the chain. A task already on chain can't go back to `DRAFT` or change its hash; that item comes back `success: false` while the others apply. There is no CLI command for this step in andamio-cli 1.1.2.
+
 **Bulk task management:**
 ```bash
 # Export tasks to Markdown files
@@ -119,7 +132,7 @@ Contributors join projects, commit to tasks, submit work, and claim credentials:
    POST /v2/tx/project/contributor/task/commit
    Body: { alias, project_id, contributor_state_id, task_hash, task_info }
    ```
-   First commit mints a contributor-state token and locks ~2.3 ADA, returned at claim. The commitment lands in `COMMITTED`. The `task_hash` is the 64-char Blake2b-256 of the on-chain task datum; discover it via `andamio project tasks <project-id> --output json` or andamioscan. `task_info` is free-form text, max 140 chars.
+   First commit mints a contributor-state token and locks ~2.3 ADA, returned at claim. The commitment reads `COMMITTED` once the transaction is on chain. Commitment status is read from the chain on every request, so there are no `PENDING_TX_*` states; see `reference/status-enums.md`. The `task_hash` is the 64-char Blake2b-256 of the on-chain task datum; discover it via `andamio project tasks <project-id> --output json` or andamioscan. `task_info` is free-form text, max 140 chars.
 
 2. **Submit work** (on-chain evidence update, ~0.3 ADA):
    ```

@@ -262,7 +262,7 @@ A CSV cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return (afte
 | Command | Auth | Description |
 |---------|------|-------------|
 | `project owner list` | jwt | List projects you own |
-| `project owner create --project-id <id> --pending-tx-hash <hash>` | jwt | Create off-chain record. Flags: `--title`, `--description`, `--image-url`, `--video-url`, `--category`, `--public` |
+| `project owner create --project-id <id> --pending-tx-hash <hash>` | jwt | Calls `POST /v2/project/owner/project/create`, which the API removed. A project created with `tx run` is registered when its transaction confirms; set the title with `project owner update`. For an on-chain project with no record, use `project owner register` |
 | `project owner register --project-id <id> --title <t>` | jwt | Register on-chain project with off-chain metadata |
 | `project owner update --project-id <id>` | jwt | Update project metadata. Only changed flags sent. Flags: `--title`, `--description`, `--image-url`, `--video-url`, `--public` |
 
@@ -529,18 +529,21 @@ Task commits to a project require the contributor to hold a credential (step 3).
 
 ### Project setup (owner + manager)
 
-1. **Create project on-chain** → `tx run /v2/tx/instance/owner/project/create`
+1. **Create project on-chain** → `tx run /v2/tx/instance/owner/project/create` (its confirmation registers the project), then `project owner update --project-id <id> --title "..."` for the off-chain title
 2. **Create draft task** → `project task create <id> --title "..." --lovelace 5000000 --expiration 2026-12-31`
 3. **Fund treasury** → `tx run /v2/tx/project/user/treasury/add-funds` (required before contributors can join)
 4. **Mint tasks on-chain** → `tx run /v2/tx/project/manager/tasks/manage`
+5. **Link each task record** → `POST /v2/project/manager/tasks/batch-status` with `set_task_hash` and `status: "APPROVED"` (no CLI command). A confirmed `tasks_manage` writes nothing to the task record; the API reads `ON_CHAIN` from the chain once the record holds the task's hash
 
 ### Project credential (contributor + manager)
 
 Contributor steps happen in the Andamio app. The CLI has no contributor commands as of 1.0; the transaction endpoints remain reachable through `tx run` for testing.
 
-1. **Contributor joins project** → app, or `tx run /v2/tx/project/contributor/task/commit` (auto-injects task_hash metadata)
+1. **Contributor joins project** → app, or `tx run /v2/tx/project/contributor/task/commit` (the API reads the task from the chain; a `task_hash` in registration metadata is ignored)
 2. **Manager reviews and accepts** → `project manager commitments --project-id <id>`, then `tx run /v2/tx/project/manager/tasks/assess`
-3. **Contributor claims credential + reward** → app, or `tx run /v2/tx/project/contributor/credential/claim` (auto-looks up task_hash)
+3. **Contributor claims credential + reward** → app, or `tx run /v2/tx/project/contributor/credential/claim` (the claim names no task)
+
+Commitment status is read from the chain on every request; there are no `PENDING_TX_*` states. See `reference/status-enums.md`.
 
 ## API Response Shapes
 
