@@ -91,7 +91,7 @@ requirement of any route.
 **What you need to build yourself**:
 - API key storage (server-side only — never ship to the browser).
 - Wallet signing flow (CIP-30 for web, mobile-specific SDK for native).
-- TX submission to Cardano (Blockfrost, Maestro, or your own submit endpoint).
+- TX submission to Cardano (a hosted submit API such as Demeter's, or your own submit endpoint).
 - TX state tracking — poll `GET /v2/tx/status/{tx_hash}`, or stream it with `GET /v2/tx/stream/{tx_hash}`.
 
 **When to use**:

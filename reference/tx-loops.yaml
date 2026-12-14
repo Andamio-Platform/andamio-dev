@@ -870,7 +870,7 @@ loops:
           To discover which aliases a wallet owns, enumerate ALL its native tokens
           under the access-token policy (each starts with a 'u' prefix). Token name
           'ualice' means the alias is 'alice'. See reference/acceptance-test-prerequisites.md
-          for a Blockfrost one-liner and the shared-wallet alias map.
+          for a one-liner against a Blockfrost-compatible API and the shared-wallet alias map.
 
           To verify you logged in as the identity you meant, check the role rather
           than the session:

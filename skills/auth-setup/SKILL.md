@@ -114,7 +114,7 @@ Explain these in plain words before asking the developer to do anything on-chain
 - A **browser wallet** (Eternl, Lace or another CIP-30 wallet) on **mainnet** is needed once, to get an API key from the developer portal (Step 3a). That's how the portal works today, and it may change. Nothing after that uses it.
 - A **signing key file** (`.skey`) is what the CLI uses for everything else: logging in, minting the preprod Access Token, and signing every on-chain step. `andamio wallet create` makes one offline (Step 3b).
 
-**A submit endpoint.** The Andamio API builds transactions but doesn't send them to the chain. The CLI signs with the `.skey` and sends the transaction itself, through a Cardano submit service you configure, such as a free Blockfrost project.
+**A submit endpoint.** The Andamio API builds transactions but doesn't send them to the chain. The CLI signs with the `.skey` and sends the transaction itself, through a Cardano submit service you configure, such as a free Demeter port.
 
 ### Step 3a: API Key Setup (All Paths)
 
@@ -169,19 +169,20 @@ The address is public and fine to show. The wallet folder also holds `payment.sk
 
 2. **Fund it.** On preprod, send test ADA to the address from the faucet: `https://docs.cardano.org/cardano-testnets/tools/faucet`. The page has several dropdowns: set **Environment** to **Preprod**. Wait for it to arrive before minting. The CLI has no balance command: the developer can check the address on `https://preprod.cardanoscan.io/address/<address>`, or go on and let the mint tell you (it fails without funds). Setting up the submit endpoint (next) while the faucet ADA arrives saves time.
 
-3. **Submit endpoint.** The Andamio API never submits transactions for you, by design: the CLI signs with the `.skey` and sends the transaction to a Cardano submit service you configure. Blockfrost is the default. It's a signup in the browser that an agent can't do for the developer, so walk them through it:
-   - Sign up at `https://blockfrost.io` (the free plan is enough)
-   - Add a project and choose **Cardano preprod** as its network. A free account has one project, so preprod is the right one for development
-   - Copy the project ID
+3. **Submit endpoint.** The Andamio API never submits transactions for you, by design: the CLI signs with the `.skey` and sends the transaction to a Cardano submit service you configure. The working example here is Demeter's free tier (no card needed). It's a signup in the browser that an agent can't do for the developer, so walk them through it:
+   - Sign up at `https://demeter.run`. A first project is created for you
+   - Add a **Blockfrost** API port (Demeter's Blockfrost-compatible API) and choose **Cardano preprod** as its network. A port belongs to one network
+   - Copy the port's API key
+   - Enroll the project in Demeter's free tier within 30 days of creating it, or it gets suspended (`https://demeter.run/free-tier`)
 
    Then:
 
 ```bash
-andamio config set-submit-url https://cardano-preprod.blockfrost.io/api/v0/tx/submit
-andamio config set-submit-header project_id <blockfrost-project-id>
+andamio config set-submit-url https://cardano-preprod.blockfrost-m1.dmtr.host/api/v0/tx/submit
+andamio config set-submit-header dmtr-api-key <demeter-api-key>
 ```
 
-Use the full URL, ending in `/api/v0/tx/submit`. Blockfrost redirects a wrong path (the base URL, or one missing `/v0`) to its homepage, and CLI versions up to 1.3.0 take that as a successful submit: the transaction never reaches the chain and `tx run` waits until it times out (andamio-cli#218 makes this an error). Have the developer run the header command themselves, since the project ID is a secret. Any Cardano submit API that takes raw CBOR works too.
+Use the full URL, ending in `/api/v0/tx/submit`, not the base URL. CLI versions up to 1.3.0 can take a wrong path as a successful submit: the transaction never reaches the chain and `tx run` waits until it times out (andamio-cli#218 makes a redirect an error). Have the developer run the header command themselves, since the API key is a secret. Demeter is an example, not a requirement: any Cardano submit API that takes raw CBOR works. (blockfrost.io itself closes its preprod API on 30 Dec 2026 and mainnet on 31 Jan 2027.)
 
 4. **Log in with the signing key:**
 
@@ -228,13 +229,13 @@ This confirms the JWT is valid and carries the alias. `user me` is a read, so do
 For automated pipelines:
 
 1. Complete steps 3a and 3b once, outside the pipeline, so the wallet holds its Access Token.
-2. Store the API key, the `.skey`, the address and the submit project ID in the CI secret store. In the pipeline:
+2. Store the API key, the `.skey`, the address and the submit API key in the CI secret store. In the pipeline:
 
 ```bash
 andamio config set-url https://preprod.api.andamio.io
 andamio auth login --api-key "$ANDAMIO_API_KEY"
-andamio config set-submit-url https://cardano-preprod.blockfrost.io/api/v0/tx/submit
-andamio config set-submit-header project_id "$BLOCKFROST_PROJECT_ID"
+andamio config set-submit-url https://cardano-preprod.blockfrost-m1.dmtr.host/api/v0/tx/submit
+andamio config set-submit-header dmtr-api-key "$SUBMIT_API_KEY"
 andamio user login --skey "$SKEY_PATH" --alias "$ANDAMIO_ALIAS" --address "$WALLET_ADDRESS"
 ```
 
@@ -264,7 +265,7 @@ Auth Setup Complete
 Environment:   preprod
 API Key:       ant_pp_…a1b2 (course list returned 200)
 Signing key:   ~/.andamio/wallet/default/ (addr_test1…)
-Submit URL:    Blockfrost preprod, /tx/submit
+Submit URL:    Demeter preprod, /tx/submit
 Access Token:  <alias> (mint confirmed)
 Wallet JWT:    valid for alias <alias>, expires in ~24h
 Template .env: API key set, network matches

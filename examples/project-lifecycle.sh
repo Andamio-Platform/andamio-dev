@@ -19,8 +19,9 @@
 #   - API key configured (andamio auth login --api-key <key>)
 #   - Wallet JWT active (andamio user login)
 #   - A submit endpoint configured. The URL must be the full submit route, e.g.
-#       andamio config set-submit-url https://cardano-preprod.blockfrost.io/api/v0/tx/submit
-#       andamio config set-submit-header project_id <your-blockfrost-project-id>
+#       andamio config set-submit-url https://cardano-preprod.blockfrost-m1.dmtr.host/api/v0/tx/submit
+#       andamio config set-submit-header dmtr-api-key <your-demeter-api-key>
+#     (Demeter's free tier, as an example; any submit API that takes raw CBOR works)
 #   - A Cardano .skey file for signing (preprod)
 #   - A course credential for this alias — run course-lifecycle.sh first; it
 #     prints the COURSE_ID and SLT_HASH this script needs
