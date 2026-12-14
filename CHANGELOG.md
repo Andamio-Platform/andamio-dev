@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+- Submit endpoint: blockfrost.io closes its preprod API on 30 Dec 2026 and mainnet on 31 Jan 2027, so `auth-setup` walks through Demeter's free tier instead (a Blockfrost-compatible port, `dmtr-api-key` header, enroll within 30 days to stay free), as a working example rather than a requirement. The examples, gotcha-010, `reference/andamio-cli-context.md`, `reference/acceptance-test-prerequisites.md` and `reference/integration-paths.md` follow.
+
 ### Fixed
 - `auth-setup` (0.2.0) revised against the first-run friction log (#32): API keys come from `app.andamio.io/api-setup` and need a mainnet Access Token, said up front; key prefixes `ant_pp_`/`ant_mn_`; the free tier's one-key limit (pick preprod, delete in the portal to switch); the Access Token, the two wallets and the submit endpoint explained before any on-chain step; secrets never printed (the pre-check no longer `cat`s the config file); CI no longer relies on an `ANDAMIO_API_KEY` variable the CLI doesn't read; checks only reported when run.
 - `auth-setup` after a container run (20 Nov): the attached alias is read from `user me` (`.data.user.alias`), not `user status`, which shows the `--alias` flag even when no token is held; `user me` filtered rather than printed whole; secret commands run in a separate terminal, kept out of shell history; the faucet's Environment field named; no CLI balance command, so an explorer link; `--skey` on the mint.
