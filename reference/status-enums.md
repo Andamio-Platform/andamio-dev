@@ -10,7 +10,7 @@
 
 ## Assignment commitment status
 
-A student's commitment to a course assignment. Lives in `assignment_commitments_v2`.
+A student's commitment to a course assignment.
 
 | Value | Meaning | Transitions to | Retriable | Terminal | Driven by |
 |-------|---------|----------------|-----------|----------|-----------|
@@ -41,7 +41,7 @@ Any state can have a `PENDING_TX_*` intermediate while a TX is in flight.
 
 ## Task commitment status
 
-A contributor's commitment to a project task. Lives in `task_commitments`.
+A contributor's commitment to a project task.
 
 | Value | Meaning | Retriable | Terminal | Driven by |
 |-------|---------|-----------|----------|-----------|
@@ -67,7 +67,7 @@ A contributor's commitment to a project task. Lives in `task_commitments`.
 
 ## Project task status
 
-A task published on a project. Lives in `project_tasks`.
+A task published on a project.
 
 | Value | Meaning | Driven by |
 |-------|---------|-----------|
@@ -84,7 +84,7 @@ A task published on a project. Lives in `project_tasks`.
 
 ## Course module status
 
-A module published on a course. Lives in `course_modules_v2`.
+A module published on a course.
 
 | Value | Meaning | Driven by |
 |-------|---------|-----------|

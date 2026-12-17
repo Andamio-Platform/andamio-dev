@@ -147,7 +147,7 @@
 | 100.3 | fund a preprod wallet from faucet | M100 | External UI, stable process |
 | 100.4 | distinguish Learning vs Ops mode | M100 | Plugin design I just defined |
 | 200.1 | explain why writes need access token | M200 | the system reference covers this |
-| 200.3 | distinguish API key from JWT | M200 | AUTH.md covers this |
+| 200.3 | distinguish API key from JWT | M200 | the authentication docs cover this |
 | 300.1 | interpret `source` field | M300 | Just verified in drift audit |
 | 300.2 | navigate OpenAPI spec | M300 | Literally did this in drift audit |
 | 300.4 | map tx_types to endpoints | M300 | the system reference memorized |
