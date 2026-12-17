@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Changed
+- Course and project creation follow andamio-cli 1.4.0 (andamio-cli#238): `tx run` for `course_create` / `project_create` with no `--metadata`, wait for `updated`, then `course owner register` / `project owner register --title ...` creates the record (the API checks the on-chain owner; a 409 updates instead and exits 0). `course-ops`, `project-ops`, `cli-guide`, `reference/andamio-cli-context.md`, `reference/tx-loops.yaml` (new `register_course` / `register_project` steps), both examples and lessons 500.5 and 600.4 follow. `course-ops` no longer says to skip `register` and use `update`. `project owner create` is gone (removed in 1.4.0); `course owner create` is marked deprecated. `mint-modules` is 1.4.0+, not the never-released 1.3.1.
 - Submit endpoint: blockfrost.io closes its preprod API on 30 Dec 2026 and mainnet on 31 Jan 2027, so `auth-setup` walks through Demeter's free tier instead (a Blockfrost-compatible port, `dmtr-api-key` header, enroll within 30 days to stay free), as a working example rather than a requirement. The examples, gotcha-010, `reference/andamio-cli-context.md`, `reference/acceptance-test-prerequisites.md` and `reference/integration-paths.md` follow.
 
 ### Fixed

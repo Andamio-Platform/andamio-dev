@@ -65,12 +65,12 @@ Cover the full CLI surface:
 | `user` | login (browser + headless), logout, status, me, exists | varies |
 | `course` (read) | list, get, modules, slts, lesson, assignment, intro | either |
 | `course` (write) | create-module, export, import, import-all, import-assignment | jwt |
-| `course owner` | list, create, register, update, teachers | jwt |
+| `course owner` | list, register, update, teachers (`create` deprecated) | jwt |
 | `course teacher` | commitments, review, register-module, publish-module, delete-module, update-module-status | jwt |
 | `course credential` | verify-hash, compute-hash | either / none |
 | `teacher` | courses, assignments list/get, assessment build | jwt |
 | `project` (read) | list, get, tasks | either |
-| `project owner` | list, create, register, update | jwt |
+| `project owner` | list, register, update | jwt |
 | `project task` | list, get, create, update, delete, export, import, verify-hash, compute-hash | jwt |
 | `project manager` | commitments, qualified-contributors | jwt |
 | `manager` | projects | jwt |

@@ -36,7 +36,7 @@
 # Source: orch task "andamio-dev - add each Tx Loop and build cost estimation into each.md"
 
 version: 4
-last_updated: 2026-11-19
+last_updated: 2026-12-17
 
 # Dependency graph:
 #   (15) general.access-token
@@ -78,6 +78,14 @@ loops:
         endpoint: /v2/tx/instance/owner/course/create
         tx_type: course_create
         note: Response includes course_id (minted LocalStateNFT policy ID)
+      - action: register_course
+        role: owner
+        note: >
+          After course_create reaches `updated`, create the course record:
+            andamio course owner register --course-id <id> --title "..."
+          The API checks the caller is the on-chain owner. No `--metadata title=` on the
+          tx run: the API is moving to creating the record only through register.
+          On 409 (already registered), CLI 1.4.0+ updates with the same fields, exit 0.
       - action: create_module_draft
         role: teacher
         note: >
@@ -161,7 +169,15 @@ loops:
             Wrong:   [{"course_id": "courseId", "slt_hashes": ["hash1"]}]
 
           Response includes project_id (56-hex). Treasury UTxO created but NOT funded for task rewards.
-          After tx confirms, discover project_id and contributor_state_id:
+      - action: register_project
+        role: owner
+        note: >
+          After project_create reaches `updated`, create the project record:
+            andamio project owner register --project-id <id> --title "..." --description "..."
+          The API checks the caller is the on-chain owner and stores only title, description
+          and image URL. No `--metadata title=` on the tx run. On 409, CLI 1.4.0+ updates
+          with the same fields, exit 0. `project owner create` was removed in 1.4.0.
+          Then discover contributor_state_id:
             andamio project get <project-id> --output json
       - action: create_draft_tasks
         role: manager

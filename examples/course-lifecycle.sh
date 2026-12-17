@@ -163,6 +163,12 @@ COURSE_TX=$TX_HASH
 # The build response carries the new course_id.
 COURSE_ID=$(jq -r '.course_id' <<<"$BUILD_RESULT")
 echo "Course ID: $COURSE_ID"
+
+# The transaction is confirmed; now create the course record with its title.
+# The API checks that you are the course's on-chain owner.
+andamio course owner register --course-id "$COURSE_ID" \
+  --title "Example Course" --description "Created by examples/course-lifecycle.sh" >/dev/null
+echo "Course registered."
 echo ""
 
 # ---------------------------------------------------------------------------
@@ -384,6 +390,7 @@ echo "  andamio tx run /v2/tx/instance/owner/course/create \\"
 echo "    --body '{\"alias\":\"$ALIAS\",\"teachers\":[\"$ALIAS\"]}' \\"
 echo "    --skey \$SKEY_PATH \\"
 echo "    --tx-type course_create"
+echo "  andamio course owner register --course-id <course-id> --title \"My Course\""
 echo ""
 echo "tx run handles build, sign, submit, register, and polling automatically."
 echo "Progress goes to stderr. Use --output json for scripted consumption."

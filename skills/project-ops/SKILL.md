@@ -55,6 +55,14 @@ andamio tx build /v2/tx/instance/owner/project/create \
   --output json
 ```
 
+**After create:** sign, submit and wait for `updated` (or use `andamio tx run ... --tx-type project_create`, which does all of it; with `--output json` the `project_id` is under `build_response`). Then create the project record:
+
+```bash
+andamio project owner register --project-id <project-id> --title "My Project" --description "..."
+```
+
+The API checks that the caller is the project's on-chain owner, and stores only the title, description and image URL (`--video-url`, `--category` and `--public` are ignored). Don't pass `--metadata title=...` to `tx run`: the API is moving to creating the record only through `register`. If the project is already registered (409), CLI 1.4.0+ updates it with the same fields instead and exits 0; on 1.3.0 it exits 6, so run `project owner update` with the same flags. `project owner create` was removed in CLI 1.4.0 (it called a route the API doesn't serve).
+
 **Course prerequisites**: `course_prereqs` is an array of `[course_id, [slt_hash, ...]]` tuples, not objects. A contributor must hold those course credentials before they can commit to a task.
 
 **Treasury**: created with a 5 ADA reserve and no task funds. Fund it with `treasury_fund` (step 4) before publishing tasks.
