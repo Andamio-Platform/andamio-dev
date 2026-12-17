@@ -7,6 +7,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Changed
+- Submit endpoint: blockfrost.io closes its preprod API on 30 Dec 2026 and mainnet on 31 Jan 2027, so `auth-setup` walks through Demeter's free tier instead (a Blockfrost-compatible port, `dmtr-api-key` header, enroll within 30 days to stay free), as a working example rather than a requirement. The examples, gotcha-010, `reference/andamio-cli-context.md`, `reference/acceptance-test-prerequisites.md` and `reference/integration-paths.md` follow.
+
+### Fixed
+- `auth-setup` (0.2.0) revised against the first-run friction log (#32): API keys come from `app.andamio.io/api-setup` and need a mainnet Access Token, said up front; key prefixes `ant_pp_`/`ant_mn_`; the free tier's one-key limit (pick preprod, delete in the portal to switch); the Access Token, the two wallets and the submit endpoint explained before any on-chain step; secrets never printed (the pre-check no longer `cat`s the config file); CI no longer relies on an `ANDAMIO_API_KEY` variable the CLI doesn't read; checks only reported when run.
+- `auth-setup` after a container run (20 Nov): the attached alias is read from `user me` (`.data.user.alias`), not `user status`, which shows the `--alias` flag even when no token is held; `user me` filtered rather than printed whole; secret commands run in a separate terminal, kept out of shell history; the faucet's Environment field named; no CLI balance command, so an explorer link; `--skey` on the mint.
+- `course-ops` after the same run: the create body's `alias` is the owner's alias (the tx takes no name); after create, title via `course owner update`, not `register` (409), found with `course owner list`; the SLT hash workflow now approves with `--slt-hash` before the mint (it said mint from DRAFT, which leaves the module stuck), with the recovery for a module already minted from DRAFT; the 140-character SLT limit; adding an SLT to an existing module (delete and recreate while DRAFT); a review step before import.
+- `knowledge/gotchas.yaml`: gotcha-012 (minted while DRAFT, stuck) and gotcha-013 (SLT over 140 characters fails only at the mint build); gotcha-010 doesn't apply once the tx is confirmed.
+- `reference/andamio-cli-context.md`: `course owner register` no longer lists `--tx-hash` (ignored since API 2.6.0) and says `tx run` already registers the course.
+- README: Prerequisites points to Environments instead of "no real money needed"; Environments says how to switch to mainnet and that an API key needs a mainnet Access Token today.
+- `orientation`: API keys come from `app.andamio.io/api-setup` (with a mainnet Access Token), not `preprod.app.andamio.io`, matching `auth-setup`.
+
+### Changed
+- `auth-setup` runs everything after the API key on a `.skey`: `wallet create` (or an existing key), faucet, a submit endpoint (Blockfrost preprod, full `/api/v0/tx/submit` URL, with the signup steps spelled out), headless `user login`, the Access Token minted with `tx run`, then a second login that carries the alias. No browser wallet signing after the developer portal, so it works the same in containers and CI. The mainnet Access Token requirement for API keys is described as the current process, which may change. An Issuer key's 403 on build routes is explained as expected (the CLI is for Owners, Teachers and Managers).
+
+### Added
+- `auth-setup` picks up a returning developer (expired JWT, no alias yet, existing content, network mismatch) and checks the app template's `.env` against the CLI's network and key.
+
+### Changed
+- Public API contract synced to API 2.7.1: still 75 paths and 75 operations. The 18 transaction request bodies now mark the keys the API requires, `course/owner/course/register` declares its `409`, and the two manager list routes declare their `403`. Every body taught here already sends the required keys.
+- Public API contract synced to API 2.7.0: 75 paths, 75 operations. Evidence saves no longer send `evidence_hash` (Andamio computes it). A module goes `DRAFT → APPROVED` and is minted from `APPROVED`; there is no `PENDING_TX` step, and the API reads `ON_CHAIN` from the chain. Off-chain project evidence goes through `commitment/submit` with the join transaction's hash. `/v2/keys` and `POST /v2/course/owner/course/create` are no longer in the public contract.
 - CLI reference resynced against andamio-cli 1.1.2: `teacher assignments` reads prompts answers (`content.evidence_answers`), writes real CSV and Markdown, and gains `--module-code` and `--wide`. Prompts publishing and export/import are not supported yet (andamio-cli#171).
 
 ## [0.2.0] — 2026-09-24

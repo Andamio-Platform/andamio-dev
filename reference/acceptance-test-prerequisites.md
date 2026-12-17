@@ -7,7 +7,7 @@ Checklist for running Andamio transaction loop acceptance tests on preprod. Comp
 - [ ] CLI installed: `andamio --version` (1.1.1 or later)
 - [ ] CLI pointed at preprod: `andamio config set-url https://preprod.api.andamio.io`
 - [ ] API key configured: `andamio auth login --api-key <key>`
-- [ ] Cardano submit configured: `andamio config show` should show a submit URL ending in `/tx/submit` (e.g. `https://cardano-preprod.blockfrost.io/api/v0/tx/submit`) and a `project_id` header. Without `/tx/submit`, submits report success but never reach the chain.
+- [ ] Cardano submit configured: `andamio config show` should show a submit URL ending in `/tx/submit` (e.g. `https://cardano-preprod.blockfrost-m1.dmtr.host/api/v0/tx/submit`) and the provider's API key header (`dmtr-api-key` for Demeter). Without `/tx/submit`, submits report success but never reach the chain.
 
 ## Wallets
 
@@ -64,8 +64,9 @@ For each wallet, verify:
   ```bash
   # preprod policy; mainnet is ff5d0640b5a2717646d3f3151d100d57d194fdfa88cacf03f9edc568
   POLICY=aa1cbea2524d369768283d7c8300755880fd071194a347cf0a4e274f
-  curl -s -H "project_id: $BLOCKFROST_PROJECT_ID" \
-    "https://cardano-preprod.blockfrost.io/api/v0/addresses/$(cat <wallet>/payment.addr)" \
+  # any Blockfrost-compatible API; this is Demeter's preprod port
+  curl -s -H "dmtr-api-key: $DEMETER_API_KEY" \
+    "https://cardano-preprod.blockfrost-m1.dmtr.host/api/v0/addresses/$(cat <wallet>/payment.addr)" \
   | jq -r --arg p "$POLICY" '.amount[] | select(.unit | startswith($p)) | .unit[56:]' \
   | while read -r hex; do echo "$hex" | xxd -r -p; echo; done
   ```

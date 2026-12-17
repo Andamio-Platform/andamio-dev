@@ -80,7 +80,7 @@ brew install andamio-platform/tap/andamio
 ```
 
 **If no API key:** Walk through setup:
-> You'll need an API key for read access. Go to https://preprod.app.andamio.io/api-setup, connect your wallet, register, verify your email, and generate a key. Then:
+> You'll need an API key for read access. Keys for every network come from the developer portal on the mainnet app: go to https://app.andamio.io/api-setup, connect a wallet that holds a mainnet Access Token, register, verify your email, and generate a preprod key (it starts with `ant_pp_`). Then:
 > ```bash
 > andamio auth login --api-key <your-key>
 > ```
@@ -227,7 +227,7 @@ andamio tx types --output json
 
 **Key resources** (paths are relative to the andamio-dev package root, two levels above this skill's `SKILL.md` — not to your project):
 - CLI reference: `reference/andamio-cli-context.md`
-- Gateway API spec: `specs/andamio-api.yaml` (77 paths, the public contract)
+- Gateway API spec: `specs/andamio-api.yaml` (75 paths, the public contract)
 - TX loops reference: `reference/tx-loops.yaml` (canonical transaction workflows)
 - Cost data: `specs/cost-registry.json`
 - Lifecycle examples: `examples/course-lifecycle.sh` and `examples/project-lifecycle.sh`

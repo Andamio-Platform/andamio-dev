@@ -106,7 +106,7 @@ Required for everything (course and ops skills):
 - The [Andamio CLI](https://github.com/Andamio-Platform/andamio-cli)
 - Free test ADA from the Cardano preprod faucet
 
-New to Cardano? Start with `/orientation` or `/learn` — both walk you through CLI install and faucet funding. No real money needed; everything runs on preprod testnet.
+New to Cardano? Start with `/orientation` or `/learn` — both walk you through CLI install and faucet funding. You work on the preprod testnet with free test ADA; the one exception is noted under [Environments](#environments).
 
 ## Examples
 
@@ -130,7 +130,7 @@ Each transaction follows the same 5-step pattern: build → sign → submit → 
 
 - **Course content** (`courses/`) — "Build on Andamio" curriculum source: 31 SLTs across 7 modules, lessons, assignments, SLT quality review, and drafting guidelines
 - **Course delivery harness** (`.claude/`) — the `/learn` orchestrator plus instructor and assessor agents
-- **Gateway API spec** — the public contract: 77 paths for courses, projects, transactions, auth (single entry point — backends are not called directly). Administrative and internal operations are not part of it.
+- **Gateway API spec** — the public contract: 75 paths for courses, projects, transactions, auth (single entry point — backends are not called directly). Administrative and internal operations are not part of it.
 - **TX loops reference** (`reference/tx-loops.yaml`) — canonical transaction workflows with complete CLI commands, body examples, and gotchas
 - **Cost registry** — real transaction cost data (fees, min UTXO, execution units)
 - **CLI reference** (`reference/andamio-cli-context.md`) — complete command reference with agent workflow examples
@@ -147,7 +147,9 @@ Each transaction follows the same 5-step pattern: build → sign → submit → 
 | Preprod (default) | preprod.api.andamio.io | Cardano testnet (free test ADA) |
 | Mainnet           | mainnet.api.andamio.io | Cardano mainnet (real ADA)      |
 
-Always start on preprod.
+Always start on preprod. When you're ready for mainnet, the same skills and commands work there: switch with `andamio config set-url https://mainnet.api.andamio.io` and fund the wallet with real ADA. `/auth-setup` walks you through either network.
+
+One step needs mainnet even today: a developer API key, for either network, comes from the developer portal at app.andamio.io and needs a mainnet Access Token, minted with real ADA.
 
 ## Compatibility
 

@@ -19,8 +19,9 @@
 #   - API key configured (andamio auth login --api-key <key>)
 #   - Wallet JWT active (andamio user login)
 #   - A submit endpoint configured. The URL must be the full submit route, e.g.
-#       andamio config set-submit-url https://cardano-preprod.blockfrost.io/api/v0/tx/submit
-#       andamio config set-submit-header project_id <your-blockfrost-project-id>
+#       andamio config set-submit-url https://cardano-preprod.blockfrost-m1.dmtr.host/api/v0/tx/submit
+#       andamio config set-submit-header dmtr-api-key <your-demeter-api-key>
+#     (Demeter's free tier, as an example; any submit API that takes raw CBOR works)
 #   - A Cardano .skey file for signing (preprod)
 #   - ~130 test ADA from the faucet (https://docs.cardano.org/cardano-testnets/tools/faucet/)
 #   - jq
@@ -193,9 +194,8 @@ SLT_HASH=$(andamio course create-module \
   --output json | jq -r '.slt_hash')
 echo "Module 100 approved (slt_hash: $SLT_HASH)."
 
-# The modules_manage confirmation only matches modules in PENDING_TX.
-andamio course teacher update-module-status \
-  --course-id "$COURSE_ID" --module-code 100 --status PENDING_TX >/dev/null
+# Mint straight from APPROVED. There is no PENDING_TX step: the API reads the
+# module as ON_CHAIN once the token is on chain.
 
 # The module manage TX mints the module token on-chain.
 # modules_to_add, modules_to_update and modules_to_remove are ALL required
