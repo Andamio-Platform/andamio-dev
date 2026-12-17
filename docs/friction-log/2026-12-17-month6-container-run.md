@@ -13,7 +13,8 @@
 **Versions.**
 
 - andamio CLI **v1.4.0**, released the same day (Andamio API 2.8.0). The agent installed it itself, so this time the install is inside the timing.
-- This plugin from **#49** (`docs/238-owner-register`, 9d845cd): main plus the course and project creation changes for andamio-cli#238. Loaded with `claude --plugin-dir ~/andamio-dev`, not through the marketplace, because #49 isn't merged yet.
+- This plugin from **#49** (`docs/238-owner-register`, 9d845cd), cloned into the box and loaded with `claude --plugin-dir ~/andamio-dev`, not through the marketplace, because #49 isn't merged yet. #49 is main at e2a4fec plus the course and project creation changes for andamio-cli#238: course-ops and project-ops create the record with `owner register` after the create transaction (course-ops used to say skip `register` and use `update`), and cli-guide, `reference/andamio-cli-context.md`, `reference/tx-loops.yaml`, both examples and lessons 500.5 and 600.4 follow. Without #49 the agent would have followed the old flow.
+- Line numbers in the findings refer to main at e2a4fec. In course-ops and project-ops, #49 moves some lines down by a few.
 
 **Who did what.** Andrew drove the agent in the container and did the browser steps (developer portal, faucet, Demeter). A second Claude Code session on the host read the container agent's transcript as it was written (read-only, through `docker exec`, secrets masked) and logged each step. It gave the container agent no help: **no insider help in this run.**
 
