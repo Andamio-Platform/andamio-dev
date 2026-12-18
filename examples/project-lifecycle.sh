@@ -15,7 +15,8 @@
 # project those are different people.
 #
 # Prerequisites:
-#   - andamio CLI installed (brew install andamio-platform/tap/andamio)
+#   - andamio CLI 1.4.0 or later (brew install andamio-platform/tap/andamio;
+#     1.3.0 exits on the register step after paying for the create tx)
 #   - API key configured (andamio auth login --api-key <key>)
 #   - Wallet JWT active (andamio user login)
 #   - A submit endpoint configured. The URL must be the full submit route, e.g.
@@ -131,6 +132,11 @@ CREATE_TX=$TX_HASH
 # The build response carries the new project_id. The contributor_state_id is
 # scoped to this project; every later project transaction needs both.
 PROJECT_ID=$(jq -r '.build_response.project_id' <<<"$RUN_RESULT")
+
+# The transaction is confirmed; now create the project record with its title.
+# The API checks that you are the project's on-chain owner.
+andamio project owner register --project-id "$PROJECT_ID" \
+  --title "Example Project" --description "Created by examples/project-lifecycle.sh" >/dev/null
 CONTRIBUTOR_STATE_ID=$(andamio project get "$PROJECT_ID" --output json | jq -r '.data.contributor_state_id')
 
 echo "Project ID:           $PROJECT_ID"

@@ -198,8 +198,8 @@ Stable error codes preserved verbatim in error messages: `tier_limit_exceeded` (
 | Command | Auth | Description |
 |---------|------|-------------|
 | `course owner list` | jwt | List courses you own |
-| `course owner create --course-id <id> --pending-tx-hash <hash>` | jwt | Create off-chain record (fallback — normally `tx run` auto-registers) |
-| `course owner register --course-id <id> --title <t>` | jwt | Register on-chain course with off-chain metadata. Not needed after `tx run --tx-type course_create`, which registers the course (409 if run again): use `course owner update`. Optional: `--description`, `--image-url`, `--video-url`, `--category`, `--public` |
+| `course owner create --course-id <id> --pending-tx-hash <hash>` | jwt | Deprecated: registers the same way as `course owner register`. Use `register` |
+| `course owner register --course-id <id> --title <t>` | jwt | Create the course record after `tx run --tx-type course_create` reports `updated` (no `--metadata` on the `tx run`). The API checks the caller is the on-chain owner. On 409 (already registered), 1.4.0+ updates with the same fields and exits 0. Optional: `--description`, `--image-url`, `--video-url`, `--category`, `--public` |
 | `course owner update --course-id <id>` | jwt | Update course metadata. Only changed flags sent. Flags: `--title`, `--description`, `--image-url`, `--video-url`, `--public`, `--live` |
 | `course owner teachers --course-id <id> --alias <owner-alias> --skey <path>` | jwt | Add/remove teachers with `--add` / `--remove` (both repeatable). **Breaking in 1.0**: this is an on-chain transaction (`teachers_update`) and runs build → sign → submit → register → poll, so `--alias`, `--skey` and a configured submit URL are required. Pass-throughs match `tx run`: `--no-wait`, `--timeout`, `--submit-url`, `--submit-header`, `--metadata`. `--output json` emits the `tx run` result envelope |
 
@@ -262,8 +262,7 @@ A CSV cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return (afte
 | Command | Auth | Description |
 |---------|------|-------------|
 | `project owner list` | jwt | List projects you own |
-| `project owner create --project-id <id> --pending-tx-hash <hash>` | jwt | Create off-chain record. Flags: `--title`, `--description`, `--image-url`, `--video-url`, `--category`, `--public` |
-| `project owner register --project-id <id> --title <t>` | jwt | Register on-chain project with off-chain metadata |
+| `project owner register --project-id <id> --title <t>` | jwt | Create the project record after `tx run --tx-type project_create` reports `updated` (no `--metadata` on the `tx run`). The API checks the caller is the on-chain owner and stores only title, description and image URL (`--video-url`, `--category`, `--public` ignored). On 409, 1.4.0+ updates with the same fields and exits 0. `project owner create` was removed in 1.4.0 (exits 4, `removed_command`) |
 | `project owner update --project-id <id>` | jwt | Update project metadata. Only changed flags sent. Flags: `--title`, `--description`, `--image-url`, `--video-url`, `--public` |
 
 ### project task — Task management (manager role)

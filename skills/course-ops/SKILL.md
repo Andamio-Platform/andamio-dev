@@ -49,7 +49,7 @@ Body: { alias, teachers: [alias1, alias2], ... }
 
 The API returns an unsigned transaction. The developer must sign and submit it (see Transaction Flow below).
 
-**After create:** `tx run --tx-type course_create` registers the course itself, so don't run `course owner register` afterwards (it answers 409, already registered). Set the title and other metadata with `andamio course owner update --course-id <id> --title "..."` (add `--public` to make it public). A new course shows up in `andamio course owner list`, not in `course list`.
+**After create:** once `tx run --tx-type course_create` reports `updated`, create the course record with `andamio course owner register --course-id <id> --title "..."` (optional: `--description`, `--image-url`, `--public`). The API checks that the caller is the course's on-chain owner. Don't pass `--metadata title=...` to `tx run`: the API is moving to creating the record only through `register`. If the course is already registered (409), CLI 1.4.0+ updates it with the same fields instead, says so on stderr and exits 0; on 1.3.0 it exits 6, so run `course owner update` with the same flags. Change anything later with `andamio course owner update`. A new course shows up in `andamio course owner list`, not in `course list`.
 
 **Planning tip:** Set all initial teachers at creation — adding teachers later costs ~10.3 ADA each.
 
@@ -107,7 +107,7 @@ andamio course import-all <course-id>
 
 1. Import content with `--create` (creates a DRAFT module with its SLTs)
 2. Approve with the hash (this locks the SLTs): `andamio course teacher update-module-status --course-id <id> --module-code <code> --status APPROVED --slt-hash <hash>`
-3. Mint on-chain: `andamio course teacher mint-modules --course-id <id> --alias <teacher-alias> --module-code <code>` (CLI 1.3.1+). On 1.3.0, `tx run /v2/tx/course/teacher/modules/manage --tx-type modules_manage`
+3. Mint on-chain: `andamio course teacher mint-modules --course-id <id> --alias <teacher-alias> --module-code <code>` (CLI 1.4.0+). On 1.3.0, `tx run /v2/tx/course/teacher/modules/manage --tx-type modules_manage`
 4. Publish module: `andamio course teacher publish-module --course-id <id> --module-code <code>`
 
 **Minted from DRAFT by mistake?** The module gets stuck as two records: a `chain_only` one and the DRAFT with an empty `slt_hash`. Run the step 2 command with the module's hash: it merges them and the module shows ON_CHAIN. `register-module` doesn't fix this case (it fails with "slt_hash field is missing or empty"). See gotcha-012.
@@ -179,8 +179,11 @@ andamio tx submit --tx "$SIGNED"
 # 4. Register for tracking
 andamio tx register --tx-hash "$TX_HASH" --tx-type course_create
 
-# 5. Monitor status
+# 5. Monitor status until "updated"
 andamio tx status "$TX_HASH" --output json
+
+# 6. Create the course record (title etc.); the build response holds course_id
+andamio course owner register --course-id <course-id> --title "My Course"
 ```
 
 ### Offer Next Steps
