@@ -15,7 +15,8 @@
 # project those are different people.
 #
 # Prerequisites:
-#   - andamio CLI installed (brew install andamio-platform/tap/andamio)
+#   - andamio CLI 1.4.0 or later (brew install andamio-platform/tap/andamio;
+#     1.3.0 exits on the register step after paying for the create tx)
 #   - API key configured (andamio auth login --api-key <key>)
 #   - Wallet JWT active (andamio user login)
 #   - A submit endpoint configured. The URL must be the full submit route, e.g.
