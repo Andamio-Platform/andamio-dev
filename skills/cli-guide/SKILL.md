@@ -66,7 +66,7 @@ Cover the full CLI surface:
 | `course` (read) | list, get, modules, slts, lesson, assignment, intro | either |
 | `course` (write) | create-module, export, import, import-all, import-assignment | jwt |
 | `course owner` | list, register, update, teachers (`create` deprecated) | jwt |
-| `course teacher` | commitments, review, register-module, publish-module, delete-module, update-module-status | jwt |
+| `course teacher` | commitments, register-module, publish-module, delete-module, update-module-status | jwt |
 | `course credential` | verify-hash, compute-hash | either / none |
 | `teacher` | courses, assignments list/get, assessment build | jwt |
 | `project` (read) | list, get, tasks | either |

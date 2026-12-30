@@ -61,7 +61,7 @@ andamio tx build /v2/tx/instance/owner/project/create \
 andamio project owner register --project-id <project-id> --title "My Project" --description "..."
 ```
 
-The API checks that the caller is the project's on-chain owner, and stores only the title, description and image URL (`--video-url`, `--category` and `--public` are ignored). Don't pass `--metadata title=...` to `tx run`: the API is moving to creating the record only through `register`. If the project is already registered (409), CLI 1.4.0+ updates it with the same fields instead and exits 0; on 1.3.0 it exits 6, so run `project owner update` with the same flags. `project owner create` was removed in CLI 1.4.0 (it called a route the API doesn't serve).
+The API checks that the caller is the project's on-chain owner, and stores only the title, description and image URL (`--video-url`, `--category` and `--public` are ignored). Don't pass `--metadata title=...` to `tx run`: the API is moving to creating the record only through `register`. If the project is already registered (409), CLI 1.4.0+ updates it with the same fields instead and exits 0; on 1.3.0 it exits 6, so run `project owner update` with the same flags. Today the API still creates a placeholder record when the create transaction confirms, so expect "Project already registered; updated it with the given fields." on every new project. It's harmless: the title and other fields are on the record. Tell the owner it's expected rather than presenting it as a problem. `project owner create` was removed in CLI 1.4.0 (it called a route the API doesn't serve).
 
 **Course prerequisites**: `course_prereqs` is an array of `[course_id, [slt_hash, ...]]` tuples, not objects. A contributor must hold those course credentials before they can commit to a task.
 
@@ -236,6 +236,7 @@ GET /api/v2/projects/{id}/contributors/{alias}/status  # Contributor progress
 
 ### Guidelines
 
+- Before any Cardano transaction, state its cost and wait for the owner's go-ahead. Don't run `tx run` until they say yes. Creating a project (~148 ADA) and funding task rewards are real money on mainnet
 - Always mention the treasury deposit requirement when creating projects
 - Explain that task rewards are locked in escrow — this is real ADA commitment
 - Highlight that credential claims are net positive for contributors

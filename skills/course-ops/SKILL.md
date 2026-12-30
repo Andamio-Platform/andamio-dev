@@ -49,7 +49,7 @@ Body: { alias, teachers: [alias1, alias2], ... }
 
 The API returns an unsigned transaction. The developer must sign and submit it (see Transaction Flow below).
 
-**After create:** once `tx run --tx-type course_create` reports `updated`, create the course record with `andamio course owner register --course-id <id> --title "..."` (optional: `--description`, `--image-url`, `--public`). The API checks that the caller is the course's on-chain owner. Don't pass `--metadata title=...` to `tx run`: the API is moving to creating the record only through `register`. If the course is already registered (409), CLI 1.4.0+ updates it with the same fields instead, says so on stderr and exits 0; on 1.3.0 it exits 6, so run `course owner update` with the same flags. Change anything later with `andamio course owner update`. A new course shows up in `andamio course owner list`, not in `course list`.
+**After create:** once `tx run --tx-type course_create` reports `updated`, create the course record with `andamio course owner register --course-id <id> --title "..."` (optional: `--description`, `--image-url`, `--public`). The API checks that the caller is the course's on-chain owner. Before you register, ask the owner whether the course should be public (listed in the app). A course that isn't public can't be found by learners in the app, so pass `--public` on `register` unless the owner wants it hidden for now. To change it later: `andamio course owner update --course-id <id> --public`. Don't pass `--metadata title=...` to `tx run`: the API is moving to creating the record only through `register`. If the course is already registered (409), CLI 1.4.0+ updates it with the same fields instead, says so on stderr and exits 0; on 1.3.0 it exits 6, so run `course owner update` with the same flags. Today the API still creates a placeholder record when the create transaction confirms, so expect "Course already registered; updated it with the given fields." on every new course. It's harmless: the title and other fields are on the record. Tell the owner it's expected rather than presenting it as a problem. Change anything later with `andamio course owner update`. A new course shows up in `andamio course owner list`, not in `course list`.
 
 **Planning tip:** Set all initial teachers at creation — adding teachers later costs ~10.3 ADA each.
 
@@ -98,7 +98,17 @@ andamio course import-all <course-id>
 ```
 
 **File format rules:**
-- `outline.md`: Title from YAML frontmatter, SLTs listed as numbered items
+- `outline.md`: YAML frontmatter holds `title` and `code`; the SLTs are numbered items under a `## SLTs` heading. Without the heading the CLI finds no SLTs:
+  ```markdown
+  ---
+  title: What is a blockchain?
+  code: "101"
+  ---
+
+  ## SLTs
+
+  1. I can explain what a blockchain is in plain words.
+  ```
 - `lesson-N.md`: `# H1` title, content below. May open with YAML frontmatter holding `video_url` (CLI v1.1.1+): a URL sets the lesson's video, `""` clears it, no key keeps the stored value. Any other key fails the import. The app embeds YouTube links only
 - `introduction.md`: `# H1` becomes intro title
 - `assignment.md`: `# H1` becomes assignment title
@@ -197,6 +207,6 @@ andamio course owner register --course-id <course-id> --title "My Course"
 
 - Default to CLI workflows — they're simpler and handle Tiptap conversion
 - Show API alternatives for developers building custom integrations
-- Always mention costs before operations that involve Cardano transactions
+- Before any Cardano transaction, state its cost and wait for the owner's go-ahead. Don't run `tx run` until they say yes. Creating a course (~119 ADA) is real money on mainnet
 - Warn about SLT locking before module status changes
 - Check auth before any write operation
