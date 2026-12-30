@@ -37,6 +37,8 @@
 
 **Empty box to first credential issued: 32 min 8 s** of clock time. About 4.5 minutes of that was Andrew as the learner (finding the course, committing, submitting); without it, about 27.5 minutes.
 
+**Quarter 2 goal: met on the developer's side.** The goal is a new developer issuing their first credential in under 30 minutes. Without the learner's own steps it took about 27.5 minutes; with them, 32 minutes 8 seconds of clock time.
+
 **Headline 1: both Month 6 targets are met.** Course creation took 1 minute 12 seconds and project creation 31 seconds, both well under 5 minutes, and both used the new register flow from andamio-cli#238 without trouble.
 
 **Headline 2: November's worst problems are gone.** The module was approved before the mint, minted with `course teacher mint-modules`, published and shown as ON_CHAIN in under a minute and a half. No stuck DRAFT, no duplicate record, no manual fix.

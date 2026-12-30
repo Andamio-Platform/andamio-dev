@@ -169,7 +169,7 @@ The address is public and fine to show. The wallet folder also holds `payment.sk
 
 2. **Fund it.** On preprod, send test ADA to the address from the faucet: `https://docs.cardano.org/cardano-testnets/tools/faucet`. The page has several dropdowns: set **Environment** to **Preprod**. Wait for it to arrive before minting. The CLI has no balance command: the developer can check the address on `https://preprod.cardanoscan.io/address/<address>`, or go on and let the mint tell you (it fails without funds). Setting up the submit endpoint (next) while the faucet ADA arrives saves time.
 
-3. **Submit endpoint.** The Andamio API never submits transactions for you, by design: the CLI signs with the `.skey` and sends the transaction to a Cardano submit service you configure. The working example here is Demeter's free tier (no card needed). It's a signup in the browser that an agent can't do for the developer, so walk them through it:
+3. **Submit endpoint.** The Andamio API never submits transactions for you, by design: the CLI signs with the `.skey` and sends the transaction to a Cardano submit service you configure. Any Cardano submit API that takes raw CBOR works, so first ask the developer whether they already have one. If they do, set its URL and API key header with the commands below. If not, the working example here is Demeter's free tier (no card needed). It's a signup in the browser that an agent can't do for the developer, so walk them through it:
    - Sign up at `https://demeter.run`. A first project is created for you
    - Add a **Blockfrost** API port (Demeter's Blockfrost-compatible API) and choose **Cardano preprod** as its network. A port belongs to one network
    - Copy the port's API key
@@ -182,7 +182,7 @@ andamio config set-submit-url https://cardano-preprod.blockfrost-m1.dmtr.host/ap
 andamio config set-submit-header dmtr-api-key <demeter-api-key>
 ```
 
-Use the full URL, ending in `/api/v0/tx/submit`, not the base URL. CLI versions up to 1.3.0 can take a wrong path as a successful submit: the transaction never reaches the chain and `tx run` waits until it times out (andamio-cli#218 makes a redirect an error). Have the developer run the header command themselves, since the API key is a secret. Demeter is an example, not a requirement: any Cardano submit API that takes raw CBOR works. (blockfrost.io itself closes its preprod API on 30 Dec 2026 and mainnet on 31 Jan 2027.)
+Use the full URL, ending in `/api/v0/tx/submit`, not the base URL. CLI versions up to 1.3.0 can take a wrong path as a successful submit: the transaction never reaches the chain and `tx run` waits until it times out (andamio-cli#218 makes a redirect an error). Have the developer run the header command themselves, since the API key is a secret. (blockfrost.io itself closes its preprod API on 30 Dec 2026 and mainnet on 31 Jan 2027.)
 
 4. **Log in with the signing key:**
 
